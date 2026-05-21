@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowZen - Amazon Ads Authorization</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#f8fafc;display:flex;align-items:center;justify-content:center;min-height:100vh}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:2.5rem 2rem;max-width:420px;width:90%;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 1rem}
+.icon-spin{border:4px solid #3b82f6;border-top-color:transparent;animation:spin .8s linear infinite}
+.icon-ok{background:#dcfce7}
+.icon-err{background:#fee2e2}
+.icon svg{width:24px;height:24px}
+.title{font-size:.9rem;font-weight:600;margin-bottom:.25rem}
+.sub{font-size:.8rem;color:#64748b;margin-top:.25rem}
+.err-detail{font-size:.75rem;color:#94a3b8;margin-top:.75rem;word-break:break-all}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <div class="icon icon-spin" id="spinner"></div>
+  <p class="title">正在连接您的 Amazon Ads 账户...</p>
+  <p class="sub">Connecting your Amazon Ads account...</p>
+</div>
+<script>
+(function() {
+  var API_BASE = 'https://flowzen.weidan.app';
+  var params = new URLSearchParams(window.location.search);
+  var code = params.get('code');
+  var state = params.get('state');
+  var card = document.getElementById('card');
+
+  var relayUrl = window.location.origin + window.location.pathname;
+
+  function showOk() {
+    card.innerHTML =
+      '<div class="icon icon-ok"><svg fill="none" viewBox="0 0 24 24" stroke="#16a34a"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg></div>' +
+      '<p class="title" style="color:#15803d">Amazon Ads 账户连接成功！</p>' +
+      '<p class="sub" style="color:#16a34a">Amazon Ads account connected successfully!</p>' +
+      '<p class="sub" style="margin-top:1rem">请返回 FlowZen 页面并刷新。</p>' +
+      '<p class="sub">Please return to FlowZen and refresh the page.</p>';
+  }
+
+  function showErr(msg) {
+    card.innerHTML =
+      '<div class="icon icon-err"><svg fill="none" viewBox="0 0 24 24" stroke="#dc2626"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg></div>' +
+      '<p class="title" style="color:#b91c1c">连接失败 / Connection failed</p>' +
+      '<p class="err-detail">' + (msg || '') + '</p>' +
+      '<p class="sub" style="margin-top:1rem">请返回 FlowZen 重新授权。</p>';
+  }
+
+  if (!code) {
+    var error = params.get('error') || 'missing_code';
+    var desc = params.get('error_description') || 'No authorization code received from Amazon.';
+    showErr(error + ': ' + desc);
+    return;
+  }
+
+  fetch(API_BASE + '/api/v1/auth/amazon/exchange-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: code, state: state || '', redirect_uri: relayUrl })
+  })
+  .then(function(res) {
+    if (!res.ok) {
+      return res.json().catch(function() { return {}; }).then(function(d) {
+        throw new Error(d.detail || 'Server returned ' + res.status);
+      });
+    }
+    showOk();
+  })
+  .catch(function(err) {
+    showErr(err.message || 'Token exchange failed');
+  });
+})();
+</script>
+</body>
+</html>
